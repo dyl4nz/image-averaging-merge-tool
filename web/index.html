@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#202228">
+<title>Image Merge</title>
+<style>
+:root{--bg:#202228;--panel:#2a2d35;--well:#17181c;--line:#3c404b;--text:#f1f2f4;--dim:#a6acb9;--cyan:#55d3dc;--pink:#f2679f;
+  --display:"Bahnschrift","Avenir Next Condensed","Roboto Condensed",system-ui,sans-serif}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+button,select,input{font:inherit;color:inherit}
+button{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px 14px;cursor:pointer;min-height:40px}
+button:hover{border-color:var(--dim)}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+h1,h2{font-family:var(--display);font-weight:600;margin:0;line-height:1.1}
+h1{font-size:30px;text-shadow:-2px 0 rgba(85,211,220,.6),2px 0 rgba(242,103,159,.6)}
+h2{font-size:19px;margin-bottom:10px}
+header{display:flex;align-items:center;justify-content:space-between;padding:14px 20px;gap:12px}
+main{display:grid;grid-template-columns:320px minmax(0,1fr) 300px;gap:20px;padding:0 20px 20px;align-items:start}
+.stage{grid-column:2;grid-row:1}
+.layers{grid-column:1;grid-row:1/span 2}
+.settings{grid-column:3;grid-row:1/span 2;align-self:start}
+.sheetwrap{grid-column:2;grid-row:2;min-width:0}
+.gallerywrap{grid-column:1/-1}
+.canvas{background:var(--well);border-radius:4px;height:min(62vh,640px);display:grid;place-items:center;overflow:hidden;position:relative}
+.canvas img,.canvas video{max-width:100%;max-height:100%;display:block}
+.canvas p{color:var(--dim);max-width:30ch;text-align:center;padding:16px;margin:0}
+.busy{position:absolute;top:10px;right:10px;background:rgba(0,0,0,.7);padding:3px 10px;border-radius:99px;font-size:13px}
+.scrub{display:flex;gap:10px;align-items:center;margin-top:8px;color:var(--dim)}
+.scrub input{flex:1}
+input[type=range]{accent-color:var(--cyan);width:100%;min-height:28px}
+.drop{display:block;width:100%;border:2px dashed var(--line);background:none;padding:18px;text-align:center}
+.drop b{font-family:var(--display);font-size:18px;display:block}
+.drop span{color:var(--dim);font-size:13px}
+.over .drop{border-color:var(--cyan)}
+ol{list-style:none;margin:12px 0 0;padding:0}
+li.layer{display:grid;grid-template-columns:64px minmax(0,1fr);gap:4px 10px;padding:10px 0;border-top:1px solid var(--line)}
+li.layer img{width:64px;height:64px;object-fit:cover;border-radius:3px;grid-row:span 2}
+li.layer:first-child img{box-shadow:-3px -3px 0 var(--cyan),3px 3px 0 var(--pink)}
+.name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta{color:var(--dim);font-size:13px}
+.row{grid-column:1/-1;display:flex;gap:6px;align-items:center}
+.row button{padding:4px 10px;min-height:34px}
+.row output{font-size:13px;color:var(--dim);width:4.5ch;text-align:right;flex:none}
+.sheet{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.style{padding:0;background:var(--well);border:2px solid transparent;border-radius:4px;overflow:hidden;text-align:left;display:flex;flex-direction:column}
+.style .shot{aspect-ratio:4/3;width:100%;background:#111216 center/cover no-repeat}
+.style span{padding:5px 8px;font-family:var(--display);font-size:16px}
+.style[aria-pressed=true]{border-color:var(--cyan);background:var(--panel)}
+.field{margin-bottom:14px}
+.field label{display:block;color:var(--dim);font-size:13px;margin-bottom:4px}
+select{width:100%;background:var(--well);border:1px solid var(--line);border-radius:6px;padding:8px;min-height:40px}
+.check{display:flex;gap:8px;align-items:center;min-height:32px}
+.check input{width:18px;height:18px;accent-color:var(--cyan)}
+#about{color:var(--dim);margin:0 0 14px}
+.action{position:sticky;bottom:0;background:var(--bg);padding:10px 0}
+.go{width:100%;background:var(--cyan);border-color:var(--cyan);color:#0d2427;font-family:var(--display);font-size:21px;min-height:52px}
+progress{width:100%;height:10px;accent-color:var(--pink)}
+.error{color:#ffb3b3;margin:8px 0 0}
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+.result{background:var(--well);border-radius:4px;overflow:hidden}
+.result .media{aspect-ratio:4/3;width:100%;object-fit:contain;display:block;background:#000}
+.result div{display:flex;gap:6px;padding:8px;align-items:center}
+.result a{flex:1;text-align:center;text-decoration:none;color:#2b0b19;background:var(--pink);border-radius:6px;padding:8px;font-weight:600}
+dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:8px;max-width:min(92vw,360px);text-align:center}
+dialog::backdrop{background:rgba(0,0,0,.7)}
+#qr{background:#fff;padding:12px;border-radius:4px;display:inline-block}
+#qr svg{width:220px;height:220px;display:block}
+.code{font-family:var(--display);font-size:32px;letter-spacing:4px}
+.url{word-break:break-all;color:var(--dim);font-size:13px}
+#login{max-width:320px;margin:15vh auto;padding:0 20px;text-align:center}
+#login input{width:100%;font-size:28px;text-align:center;background:var(--well);border:1px solid var(--line);border-radius:6px;padding:10px;margin:14px 0}
+@media(max-width:1050px){
+  main{grid-template-columns:300px minmax(0,1fr)}
+  .layers{grid-row:1}.settings{grid-column:1;grid-row:2}
+}
+@media(max-width:720px){
+  header{padding:12px 14px}h1{font-size:25px}
+  main{display:flex;flex-direction:column;align-items:stretch;padding:0 14px 14px}
+  .stage{order:1;position:static}.layers{order:2}.sheetwrap{order:3}.settings{order:4}.gallerywrap{order:5}
+  .canvas{height:44vh}
+  .sheet{display:flex;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:6px}
+  .style{flex:0 0 132px;scroll-snap-align:start}
+  .settings{display:contents}
+  .options{order:4}
+  .action{order:6;position:sticky;bottom:0;padding-bottom:calc(10px + env(safe-area-inset-bottom));z-index:2;margin:0 -14px;padding-left:14px;padding-right:14px;border-top:1px solid var(--line)}
+}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<form id="login" hidden>
+  <h1>Image Merge</h1>
+  <p>Enter the access code shown on your PC.</p>
+  <input id="pin" inputmode="numeric" autocomplete="off" maxlength="8" aria-label="Access code">
+  <button class="go">Connect</button>
+  <p class="error" id="pinerror" role="alert"></p>
+</form>
+
+<div id="app" hidden>
+<header>
+  <h1>Image Merge</h1>
+  <button id="phonebtn" hidden>Use on phone</button>
+</header>
+<main>
+  <section class="stage" aria-label="Preview">
+    <div class="canvas" id="canvas"><p>Add a base and at least one overlay. Photos and videos both work.</p></div>
+    <div class="scrub" id="scrub" hidden><label for="time">Preview at</label><input type="range" id="time" min="0" max="10" step="0.1" value="0"><output id="timeout">0.0s</output></div>
+  </section>
+
+  <section class="layers" id="layerbox">
+    <h2>Layers</h2>
+    <button class="drop" id="drop"><b>Add photos or videos</b><span>The first one is the base: it sets the shape, and a video base sets the length.</span></button>
+    <input type="file" id="file" multiple accept="image/*,video/*" hidden>
+    <ol id="list"></ol>
+    <p class="meta" id="uploading" role="status"></p>
+  </section>
+
+  <section class="sheetwrap">
+    <h2>Style</h2>
+    <div class="sheet" id="sheet"></div>
+  </section>
+
+  <aside class="settings">
+    <div class="options">
+      <h2>Settings</h2>
+      <p id="about"></p>
+      <div class="field" id="boostfield"><label for="boost">Colour and contrast boost: <output id="boostout">100%</output></label><input type="range" id="boost" min="0" max="200" step="5" value="100"></div>
+      <div class="field" id="shufflefield"><button id="shuffle">Shuffle the layout</button></div>
+      <div class="field"><label for="fit">Overlays that are a different shape</label><select id="fit"><option value="cover">Crop to fill</option><option value="contain">Fit inside, with black borders</option></select></div>
+      <div class="field"><label for="size">Longest side</label><select id="size"><option value="720">720 px</option><option value="1280">1280 px</option><option value="1920" selected>1920 px</option><option value="4000">4000 px (photos only)</option></select></div>
+      <div class="field" id="formatfield"><label for="format">Photo format</label><select id="format"><option value="jpg">JPEG, smaller</option><option value="png">PNG, lossless</option></select></div>
+      <div id="videofields">
+        <div class="field"><label for="seconds">Longest video length</label><select id="seconds"><option value="5">5 seconds</option><option value="15" selected>15 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="600">Full length (up to 10 minutes)</option></select></div>
+        <div class="field"><label for="fps">Frames per second</label><select id="fps"><option value="15">15, fastest to make</option><option value="24">24</option><option value="30" selected>30</option><option value="60">60</option></select></div>
+        <label class="check field"><input type="checkbox" id="audio" checked> Keep the sound of the first video</label>
+      </div>
+    </div>
+    <div class="action">
+      <button class="go" id="render" disabled>Make photo</button>
+      <div id="job" hidden><progress id="bar" max="1" value="0"></progress><div class="row"><span class="meta" id="jobtext" style="flex:1"></span><button id="cancel">Cancel</button></div></div>
+      <p class="error" id="error" role="alert"></p>
+    </div>
+  </aside>
+
+  <section class="gallerywrap">
+    <h2>Your results</h2>
+    <p class="meta" id="folder"></p>
+    <div class="gallery" id="gallery"></div>
+  </section>
+</main>
+</div>
+
+<dialog id="phone">
+  <h2>Use on phone</h2>
+  <p>Connect the phone to the same Wi-Fi, then scan with its camera.</p>
+  <div id="qr"></div>
+  <p class="url" id="url"></p>
+  <p>Access code <span class="code" id="code"></span></p>
+  <select id="address" aria-label="Network address"></select>
+  <p><button id="closephone">Close</button></p>
+</dialog>
+
+<script src="/qrcode.js"></script>
+<script>
+const STYLES=[
+ ['Vivid','Vivid blend','Blends every layer, then restores colour and contrast.'],
+ ['Detail','Detail fusion','Keeps the sharpest edges and textures from every layer.'],
+ ['Patchwork','Soft patchwork','Each area comes mostly from one layer, with soft transitions.'],
+ ['Stripes','Stripes','Soft vertical bands, one per layer.'],
+ ['Rings','Rings','Soft circles from the centre out, one per layer.'],
+ ['Plain','Plain average','The ordinary average. Honest, and often muted.'],
+ ['Exposure','Long exposure','Averages the light, as a camera shutter would. Brighter than plain.'],
+ ['Median','Median','Keeps what most layers agree on, so one-off objects vanish. Best with 3 or more.'],
+ ['Lighten','Light trails','Brightest pixel wins. Good for lights and smoke on dark scenes.'],
+ ['Darken','Shadows','Darkest pixel wins. Good for dark shapes on bright scenes.'],
+ ['Screen','Glow','Stacks light on light, like projecting slides together.'],
+ ['Standout','Standout','Each pixel comes from the layer that differs most from the rest.']];
+const BOOSTED=['Vivid','Detail','Patchwork','Stripes','Rings'], SHUFFLED=['Patchwork','Stripes','Rings'];
+const $=id=>document.getElementById(id);
+let layers=[],mode='Vivid',seed=1,canVideo=true,job=null,showingResult=false;
+
+function el(tag,props,...kids){const e=Object.assign(document.createElement(tag),props||{});e.append(...kids);return e}
+function remember(){try{localStorage.setItem('im-layers',JSON.stringify(layers.map(l=>[l.id,l.weight])))}catch(e){}}
+
+async function api(path,opts){
+  opts=opts||{};
+  if(opts.method==='POST')opts.headers={'X-App':'1'};
+  const r=await fetch(path,opts);
+  if(r.status===401&&path!=='/api/state'&&!path.startsWith('/api/login'))showLogin();
+  if(!r.ok){let m='The PC refused the request.';try{m=(await r.json()).error}catch(e){}const err=new Error(m);err.status=r.status;throw err}
+  return r;
+}
+function showLogin(){$('app').hidden=true;$('login').hidden=false}
+$('login').onsubmit=async e=>{e.preventDefault();$('pinerror').textContent='';
+  try{await api('/api/login?code='+encodeURIComponent($('pin').value),{method:'POST'});start()}catch(x){$('pinerror').textContent=x.message}};
+
+function body(extra){
+  return new URLSearchParams(Object.assign({layers:layers.map(l=>l.id+':'+l.weight/100).join(','),mode,seed,
+    boost:$('boost').value/100,fit:$('fit').value,size:$('size').value,format:$('format').value,
+    seconds:$('seconds').value,fps:$('fps').value,audio:$('audio').checked?1:0,time:$('time').value},extra));
+}
+
+function drawLayers(){
+  $('list').replaceChildren(...layers.map((l,i)=>{
+    const out=el('output',{textContent:l.weight+'%'});
+    const strength=el('input',{type:'range',min:0,max:200,step:5,value:l.weight,ariaLabel:'Strength of '+l.name});
+    strength.oninput=()=>{l.weight=+strength.value;out.textContent=l.weight+'%'};
+    strength.onchange=()=>{remember();refresh()};
+    const move=(to)=>{layers.splice(i,1);layers.splice(to,0,l);changed()};
+    const up=el('button',{textContent:'Move up',disabled:i===0});up.onclick=()=>move(i-1);
+    const base=el('button',{textContent:'Make base',disabled:i===0});base.onclick=()=>move(0);
+    const gone=el('button',{textContent:'Remove'});gone.onclick=()=>{layers.splice(i,1);changed()};
+    const kind=(i===0?'Base':'Overlay')+', '+(l.video?'video '+(l.seconds?l.seconds.toFixed(1)+'s':''):'photo');
+    return el('li',{className:'layer'},el('img',{src:'/api/thumb?id='+l.id,alt:''}),
+      el('div',{className:'name',textContent:l.name}),el('div',{className:'meta',textContent:kind}),
+      el('div',{className:'row'},strength,out),el('div',{className:'row'},up,base,gone));
+  }));
+}
+
+function drawSettings(){
+  const video=layers.some(l=>l.video);
+  $('videofields').hidden=!video;$('formatfield').hidden=video;$('scrub').hidden=!video;
+  $('boostfield').hidden=!BOOSTED.includes(mode);$('shufflefield').hidden=!SHUFFLED.includes(mode);
+  $('about').textContent=STYLES.find(s=>s[0]===mode)[2];
+  $('render').textContent=video?'Make video':'Make photo';
+  $('render').disabled=layers.length<2||!!job;
+  if(video){const b=layers[0].video?layers[0].seconds:Math.max(...layers.filter(l=>l.video).map(l=>l.seconds));
+    $('time').max=Math.max(0,(b||5)-0.1).toFixed(1);$('timeout').textContent=(+$('time').value).toFixed(1)+'s'}
+  else $('time').value=0;
+  for(const b of $('sheet').children)b.setAttribute('aria-pressed',b.dataset.mode===mode);
+}
+
+let timer,previewRun=0,sheetRun=0,sheetKey='';
+function refresh(){clearTimeout(timer);timer=setTimeout(()=>{preview();contactSheet()},250)}
+function changed(){remember();drawLayers();drawSettings();refresh()}
+
+function show(node){const c=$('canvas');const old=c.querySelector('img');c.replaceChildren(node);if(old&&old.src.startsWith('blob:'))URL.revokeObjectURL(old.src)}
+
+async function preview(){
+  const run=++previewRun;showingResult=false;
+  if(layers.length<2){show(el('p',{textContent:layers.length?'Add at least one overlay.':'Add a base and at least one overlay. Photos and videos both work.'}));return}
+  const tag=el('div',{className:'busy',textContent:'Updating preview'});$('canvas').append(tag);
+  try{
+    const blob=await (await api('/api/preview',{method:'POST',body:body({side:900})})).blob();
+    if(run!==previewRun)return;
+    show(el('img',{src:URL.createObjectURL(blob),alt:'Preview of the merge'}));$('error').textContent='';
+  }catch(x){if(run===previewRun)$('error').textContent=x.message}
+  finally{tag.remove()}
+}
+
+/* The contact sheet: your own layers, shown in every style. */
+async function contactSheet(){
+  const key=[layers.map(l=>l.id+l.weight).join(),$('fit').value,$('time').value,seed,$('boost').value].join('|');
+  if(key===sheetKey)return;sheetKey=key;const run=++sheetRun;
+  for(const b of $('sheet').children){
+    const shot=b.firstChild;
+    if(layers.length<2){shot.style.backgroundImage='';continue}
+    try{
+      const blob=await (await api('/api/preview',{method:'POST',body:body({mode:b.dataset.mode,side:200})})).blob();
+      if(run!==sheetRun)return;
+      if(shot.dataset.url)URL.revokeObjectURL(shot.dataset.url);
+      shot.dataset.url=URL.createObjectURL(blob);shot.style.backgroundImage='url('+shot.dataset.url+')';
+    }catch(x){sheetKey='';return}
+  }
+}
+
+for(const [id,title] of STYLES){
+  const b=el('button',{className:'style'},el('div',{className:'shot'}),el('span',{textContent:title}));
+  b.dataset.mode=id;b.onclick=()=>{mode=id;drawSettings();preview()};$('sheet').append(b);
+}
+
+async function add(files){
+  const list=[...files];$('error').textContent='';
+  for(let i=0;i<list.length;i++){
+    $('uploading').textContent='Adding '+(i+1)+' of '+list.length+': '+list[i].name;
+    try{
+      const item=await (await api('/api/upload?name='+encodeURIComponent(list[i].name),{method:'POST',body:list[i]})).json();
+      item.weight=100;
+      if(item.video&&!layers.some(l=>l.video)&&$('size').value==='1920')$('size').value='1280';  // video is slow to make at large sizes
+      layers.push(item);changed();
+    }catch(x){$('error').textContent=x.message}
+  }
+  $('uploading').textContent='';$('file').value='';
+}
+$('drop').onclick=()=>$('file').click();
+$('file').onchange=()=>add($('file').files);
+document.addEventListener('dragover',e=>{e.preventDefault();$('layerbox').classList.add('over')});
+document.addEventListener('dragleave',e=>{if(!e.relatedTarget)$('layerbox').classList.remove('over')});
+document.addEventListener('drop',e=>{e.preventDefault();$('layerbox').classList.remove('over');add(e.dataTransfer.files)});
+
+$('boost').oninput=()=>$('boostout').textContent=$('boost').value+'%';
+$('boost').onchange=$('fit').onchange=refresh;
+$('time').oninput=()=>$('timeout').textContent=(+$('time').value).toFixed(1)+'s';
+$('time').onchange=refresh;
+$('shuffle').onclick=()=>{seed++;refresh()};
+
+$('render').onclick=async()=>{
+  $('error').textContent='';$('render').disabled=true;
+  try{
+    job=(await (await api('/api/render',{method:'POST',body:body()})).json()).job;
+    $('render').hidden=true;$('job').hidden=false;$('bar').value=0;poll();
+  }catch(x){$('error').textContent=x.message;$('render').disabled=false}
+};
+$('cancel').onclick=()=>api('/api/cancel?id='+job,{method:'POST'}).catch(()=>{});
+async function poll(){
+  let s;
+  try{s=await (await api('/api/job?id='+job)).json()}
+  catch(x){
+    if(x.status){finish(x.message);return}
+    $('jobtext').textContent='Lost the connection. Retrying';setTimeout(poll,2000);return;
+  }
+  if(s.state==='working'||s.state==='waiting'){
+    $('bar').value=s.done/s.total;
+    $('jobtext').textContent=s.state==='waiting'?'Waiting for another job to finish':s.total>40?'Frame '+s.done+' of '+s.total:'Merging';
+    setTimeout(poll,500);return;
+  }
+  finish(s.state==='failed'?s.error:'');
+  if(s.state==='done'){
+    await gallery();++previewRun;clearTimeout(timer);showingResult=true;
+    show(media(s.file,true));$('canvas').scrollIntoView({behavior:'smooth',block:'nearest'});
+  }
+}
+function finish(message){job=null;$('render').hidden=false;$('job').hidden=true;$('error').textContent=message||'';drawSettings()}
+
+function media(name,big){
+  const src='/files/'+encodeURIComponent(name);
+  if(name.endsWith('.mp4'))return el('video',{src:src+'#t=0.1',controls:true,playsInline:true,preload:'metadata',className:big?'':'media'});
+  return el('img',{src,alt:name,className:big?'':'media',loading:'lazy'});
+}
+
+async function state(){return (await api('/api/state')).json()}
+async function gallery(){
+  const s=await state();
+  $('gallery').replaceChildren(...s.results.map(r=>{
+    const save=el('a',{href:'/files/'+encodeURIComponent(r.name)+'?dl=1',download:r.name,textContent:'Download'});
+    const del=el('button',{textContent:'Delete'});
+    del.onclick=async()=>{if(!confirm('Delete '+r.name+' from the PC?'))return;await api('/api/delete?name='+encodeURIComponent(r.name),{method:'POST'});gallery()};
+    return el('div',{className:'result'},media(r.name),el('div',{},save,del));
+  }));
+  $('folder').textContent=!s.results.length?'Finished photos and videos appear here, ready to download.'
+    :s.folder?'Also saved on this PC in '+s.folder:'On iPhone: long-press a photo to add it to Photos. A downloaded video is in Files; open it and share to save it to Photos.';
+  return s;
+}
+
+function qr(url){const q=qrcode(0,'M');q.addData(url);q.make();$('qr').innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true});$('url').textContent=url.split('?')[0]}
+
+async function start(){
+  let s;
+  try{s=await gallery()}catch(x){if(x.status===401){showLogin();return}$('login').hidden=true;document.body.append(el('p',{className:'error',textContent:x.message}));return}
+  $('login').hidden=true;$('app').hidden=false;
+  if(location.search)history.replaceState(null,'','/');
+  canVideo=s.video;
+  if(!canVideo)$('drop').querySelector('span').textContent='Photos only for now. For video, run get-ffmpeg.bat on the PC and restart Image Merge.';
+  if(s.phone&&s.phone.length){
+    $('phonebtn').hidden=false;$('code').textContent=s.code;
+    $('address').replaceChildren(...s.phone.map(u=>el('option',{value:u,textContent:u.split('?')[0]})));
+    $('address').hidden=s.phone.length<2;$('address').onchange=()=>qr($('address').value);qr(s.phone[0]);
+  }
+  try{for(const [id,w] of JSON.parse(localStorage.getItem('im-layers')||'[]')){const it=s.items.find(i=>i.id===id);if(it&&!layers.some(l=>l.id===id))layers.push(Object.assign(it,{weight:w}))}}catch(e){}
+  drawLayers();drawSettings();refresh();
+}
+$('phonebtn').onclick=()=>$('phone').showModal();
+$('closephone').onclick=()=>$('phone').close();
+start();
+</script>
+</body>
+</html>
