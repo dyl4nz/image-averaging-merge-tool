@@ -21,7 +21,7 @@ namespace ImageMerge
         public List<Layer> Layers = new List<Layer>();   // the first one is the base
         public MergeOptions Options = new MergeOptions();
         public int MaxSide = 2000;
-        public double Fps = 30, Seconds = 15, Time = 0;
+        public double Fps = 30, Seconds = 15, Time = 0, Motion = 0.35;
         public bool Audio = true, Jpeg = true;
 
         public bool IsVideo { get { return Layers.Any(l => l.Item.IsVideo); } }
@@ -73,7 +73,9 @@ namespace ImageMerge
                     Lab cache = null;
                     return new Source { Weight = l.Weight, Get = () => cache ?? (cache = Media.Still(l.Item, r.Time, w, h, r.Options.Fill)) };
                 }).ToList();
-                return Engine.ToBitmap(Engine.Blend(sources, r.Options, new BlendState()));
+                var state = new BlendState();
+                if (r.IsVideo && r.Motion > 0) { state.Moving = true; state.Travel = r.Time * r.Motion; }
+                return Engine.ToBitmap(Engine.Blend(sources, r.Options, state));
             }
         }
 
@@ -174,7 +176,7 @@ namespace ImageMerge
                     else current[k] = Media.Still(item, 0, w, h, r.Options.Fill);
                     sources.Add(new Source { Weight = active[k].Weight, Get = () => current[k] });
                 }
-                var state = new BlendState();
+                var state = new BlendState { Moving = r.Motion > 0 };
                 using (var writer = new Media.Writer(path, w, h, fps, seconds, audio))
                 {
                     for (int f = 0; f < job.Total; f++)
@@ -182,6 +184,7 @@ namespace ImageMerge
                         if (job.Cancel) throw new OperationCanceledException();
                         for (int k = 0; k < active.Count; k++) if (videos[k] != null) current[k] = videos[k].Next();
                         Lab frame;
+                        state.Travel = f / fps * r.Motion;
                         lock (EngineLock) frame = Engine.Blend(sources, r.Options, state);
                         writer.Write(frame);
                         job.Done = f + 1;
