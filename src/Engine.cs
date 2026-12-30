@@ -31,6 +31,10 @@ namespace ImageMerge
     // exposure does not flicker.
     public class BlendState
     {
+        // For video: how far the moving styles have travelled by this frame.
+        public bool Moving;
+        public double Travel;
+        internal readonly Dictionary<int, double> MaskTravel = new Dictionary<int, double>();
         internal readonly Dictionary<int, float[]> Masks = new Dictionary<int, float[]>();
         internal readonly Dictionary<string, double> Smooth = new Dictionary<string, double>();
 
@@ -183,12 +187,21 @@ namespace ImageMerge
         }
 
         // Smooth random blobs in 0..1, one field per picture.
-        static float[] Noise(int w, int h, int n, Random rnd)
+        static float[] Noise(int w, int h, int n, Random rnd, Random pace, double travel)
         {
             double cell = Math.Max(w, h) / (1.5 + Math.Sqrt(n));
             int gw = (int)(w / cell) + 2, gh = (int)(h / cell) + 2;
             var grid = new float[gw * gh];
-            for (int i = 0; i < grid.Length; i++) grid[i] = (float)rnd.NextDouble();
+            for (int i = 0; i < grid.Length; i++)
+            {
+                // Each grid point swings between 0 and 1 at its own pace, so the
+                // patches change shape without ever washing out. At travel 0 the
+                // value is just the random starting one.
+                double start = rnd.NextDouble();
+                double rate = (0.3 + 0.5 * pace.NextDouble()) * (pace.Next(2) == 0 ? -1 : 1);
+                double p = start / 2 + travel * rate;
+                grid[i] = (float)(1 - Math.Abs(2 * (p - Math.Floor(p)) - 1));
+            }
             var f = new float[w * h];
             Parallel.For(0, h, y =>
             {
@@ -315,25 +328,34 @@ namespace ImageMerge
         static float[] Mask(MergeMode mode, int k, int n, int w, int h, int seed, BlendState state)
         {
             float[] f;
-            if (state.Masks.TryGetValue(k, out f)) return f;
-            if (mode == MergeMode.Patchwork) f = Noise(w, h, n, new Random(seed * 7919 + k));
+            double at;
+            if (state.Masks.TryGetValue(k, out f) && state.MaskTravel.TryGetValue(k, out at) && at == state.Travel) return f;
+            if (mode == MergeMode.Patchwork)
+                f = Noise(w, h, n, new Random(seed * 7919 + k), new Random(seed * 104729 + k), state.Travel);
             else
             {
                 f = new float[w * h];
                 int slot = (k + seed - 1) % n;
                 bool rings = mode == MergeMode.Rings;
                 double rmax = Math.Sqrt((double)w * w + (double)h * h) / 2.0;
-                for (int y = 0; y < h; y++)
+                var mask = f;
+                bool wrap = state.Moving;
+                double travel = state.Travel;
+                Parallel.For(0, h, y =>
+                {
                     for (int x = 0; x < w; x++)
                     {
                         double t = rings
                             ? Math.Sqrt((x - w / 2.0) * (x - w / 2.0) + (y - h / 2.0) * (y - h / 2.0)) / rmax
                             : x / (double)w;
-                        double d = Math.Abs(t * n - (slot + 0.5));
-                        f[y * w + x] = (float)Math.Max(0, Math.Min(1, 1 - (d - 0.35) / 0.3));
+                        double d = t * n - travel - (slot + 0.5);
+                        if (wrap) d -= n * Math.Floor(d / n + 0.5);   // bands leaving one side come back on the other
+                        mask[y * w + x] = (float)Math.Max(0, Math.Min(1, 1 - (Math.Abs(d) - 0.35) / 0.3));
                     }
+                });
             }
             state.Masks[k] = f;
+            state.MaskTravel[k] = state.Travel;
             return f;
         }
 

@@ -134,6 +134,7 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
       <div class="field"><label for="fit">Overlays that are a different shape</label><select id="fit"><option value="cover">Crop to fill</option><option value="contain">Fit inside, with black borders</option></select></div>
       <div class="field"><label for="size">Longest side</label><select id="size"><option value="720">720 px</option><option value="1280">1280 px</option><option value="1920" selected>1920 px</option><option value="4000">4000 px (photos only)</option></select></div>
       <div class="field" id="formatfield"><label for="format">Photo format</label><select id="format"><option value="jpg">JPEG, smaller</option><option value="png">PNG, lossless</option></select></div>
+      <div class="field" id="motionfield"><label for="motion">Movement during the video</label><select id="motion"><option value="0">Stay still</option><option value="0.15">Slow</option><option value="0.35" selected>Medium</option><option value="0.8">Fast</option></select></div>
       <div id="videofields">
         <div class="field"><label for="seconds">Longest video length</label><select id="seconds"><option value="5">5 seconds</option><option value="15" selected>15 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="600">Full length (up to 10 minutes)</option></select></div>
         <div class="field"><label for="fps">Frames per second</label><select id="fps"><option value="15">15, fastest to make</option><option value="24">24</option><option value="30" selected>30</option><option value="60">60</option></select></div>
@@ -202,7 +203,7 @@ $('login').onsubmit=async e=>{e.preventDefault();$('pinerror').textContent='';
 function body(extra){
   return new URLSearchParams(Object.assign({layers:layers.map(l=>l.id+':'+l.weight/100).join(','),mode,seed,
     boost:$('boost').value/100,fit:$('fit').value,size:$('size').value,format:$('format').value,
-    seconds:$('seconds').value,fps:$('fps').value,audio:$('audio').checked?1:0,time:$('time').value},extra));
+    seconds:$('seconds').value,fps:$('fps').value,audio:$('audio').checked?1:0,time:$('time').value,motion:$('motion').value},extra));
 }
 
 function drawLayers(){
@@ -226,6 +227,7 @@ function drawSettings(){
   const video=layers.some(l=>l.video);
   $('videofields').hidden=!video;$('formatfield').hidden=video;$('scrub').hidden=!video;
   $('boostfield').hidden=!BOOSTED.includes(mode);$('shufflefield').hidden=!SHUFFLED.includes(mode);
+  $('motionfield').hidden=!video||!SHUFFLED.includes(mode);
   $('about').textContent=STYLES.find(s=>s[0]===mode)[2];
   $('render').textContent=video?'Make video':'Make photo';
   $('render').disabled=layers.length<2||!!job;
@@ -255,7 +257,7 @@ async function preview(){
 
 /* The contact sheet: your own layers, shown in every style. */
 async function contactSheet(){
-  const key=[layers.map(l=>l.id+l.weight).join(),$('fit').value,$('time').value,seed,$('boost').value].join('|');
+  const key=[layers.map(l=>l.id+l.weight).join(),$('fit').value,$('time').value,seed,$('boost').value,$('motion').value].join('|');
   if(key===sheetKey)return;sheetKey=key;const run=++sheetRun;
   for(const b of $('sheet').children){
     const shot=b.firstChild;
@@ -294,7 +296,7 @@ document.addEventListener('dragleave',e=>{if(!e.relatedTarget)$('layerbox').clas
 document.addEventListener('drop',e=>{e.preventDefault();$('layerbox').classList.remove('over');add(e.dataTransfer.files)});
 
 $('boost').oninput=()=>$('boostout').textContent=$('boost').value+'%';
-$('boost').onchange=$('fit').onchange=refresh;
+$('boost').onchange=$('fit').onchange=$('motion').onchange=refresh;
 $('time').oninput=()=>$('timeout').textContent=(+$('time').value).toFixed(1)+'s';
 $('time').onchange=refresh;
 $('shuffle').onclick=()=>{seed++;refresh()};

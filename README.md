@@ -24,6 +24,8 @@ The first layer is the base: it sets the shape of the result. If any layer is a 
 
 Vivid blend, Detail fusion, Soft patchwork, Stripes, Rings, Plain average, Long exposure, Median, Light trails, Shadows, Glow and Standout.
 
+In videos, Soft patchwork changes shape, Stripes slide sideways and Rings spread outwards. **Movement during the video** sets the speed or keeps them still.
+
 ## Code
 
 - `src/Engine.cs`, `src/Modes.cs`: the blending styles

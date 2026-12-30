@@ -401,6 +401,7 @@ namespace ImageMerge
             r.Fps = Number(f, "fps", 30, 1, 60);
             r.Seconds = Number(f, "seconds", 15, 0.5, 600);
             r.Time = Number(f, "time", 0, 0, 36000);
+            r.Motion = Number(f, "motion", 0.35, 0, 2);
             r.Audio = !f.ContainsKey("audio") || f["audio"] == "1";
             r.Jpeg = !f.ContainsKey("format") || f["format"] != "png";
             return r;
