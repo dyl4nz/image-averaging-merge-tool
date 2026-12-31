@@ -36,3 +36,16 @@ In videos, Soft patchwork changes shape, Stripes slide sideways and Rings spread
 ## Status
 
 Tested on Linux with Mono and FFmpeg, in desktop and phone-sized Chromium. Not yet tried on real Windows or a real phone.
+
+## The phone version (`artifact/`)
+
+A standalone web page that needs no PC: the merging runs on the phone's graphics chip (WebGL2).
+It has the twelve blend styles plus an effect lab (pixel swap, time warp, displace, ghost detail,
+repaint, living mosaic, flow smear) driven by brightness, colour, edges, movement, sound or maths
+patterns, sliders for all of it, and a Surprise me button.
+
+- `engine.js`: the shaders and the per-frame pipeline.
+- `app.js`: layers, sliders, preview, photo and MP4 output.
+- `index.html`: the page.
+
+Tested only in simulated-phone Chromium with software graphics, not on a real phone or Safari.

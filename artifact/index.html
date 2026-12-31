@@ -4,12 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Image Merge</title>
-<meta name="claude:search" content="Merge or average several photos and videos into one picture or video without it turning muddy brown. Add a base and overlays, pick one of twelve blend styles such as vivid blend, soft patchwork or long exposure, and save the result. A dark, phone-friendly double exposure maker.">
+<meta name="claude:search" content="Merge photos and videos with maths and algorithms: twelve blend styles plus an effect lab with time displacement, living mosaic, motion smear, ghost detail, game of life masks and sound reactive mixing. Dozens of sliders, a Surprise me button, and it saves the picture or video. A dark, phone-friendly video mashup tool.">
 <style>
 :root{--bg:#202228;--panel:#2a2d35;--well:#17181c;--line:#3c404b;--text:#f1f2f4;--dim:#a6acb9;--cyan:#55d3dc;--pink:#f2679f;
   --display:"Bahnschrift","Avenir Next Condensed","Roboto Condensed",system-ui,sans-serif;color-scheme:dark}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
+html{scroll-padding:320px 0 90px}
 body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 "Segoe UI",system-ui,sans-serif;-webkit-text-size-adjust:100%}
 button,select,input{font:inherit;color:inherit}
 button{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px 14px;cursor:pointer;min-height:40px}
@@ -19,48 +20,67 @@ h1,h2{font-family:var(--display);font-weight:600;margin:0;line-height:1.1}
 h1{font-size:26px;text-shadow:-2px 0 rgba(85,211,220,.6),2px 0 rgba(242,103,159,.6);padding:14px 0 10px}
 h2{font-size:19px;margin:18px 0 10px}
 main{max-width:720px;margin:0 auto;padding:0 14px}
-.canvas{background:var(--well);border-radius:4px;height:44vh;min-height:240px;display:grid;place-items:center;overflow:hidden;position:relative}
+.viewer{position:sticky;top:0;background:var(--bg);z-index:3;padding-bottom:8px}
+.canvas{background:var(--well);border-radius:4px;height:30vh;min-height:170px;display:grid;place-items:center;overflow:hidden;position:relative}
 .canvas>canvas,.canvas>img,.canvas>video{max-width:100%;max-height:100%;display:block;min-width:0;min-height:0}
 .canvas p{color:var(--dim);max-width:30ch;text-align:center;padding:16px;margin:0}
 .busy{position:absolute;top:10px;right:10px;background:rgba(0,0,0,.7);padding:3px 10px;border-radius:99px;font-size:13px}
-.scrub{display:flex;gap:10px;align-items:center;margin-top:8px;color:var(--dim)}
-input[type=range]{accent-color:var(--cyan);width:100%;min-height:28px}
-.drop{display:block;width:100%;border:2px dashed var(--line);background:none;padding:16px;text-align:center}
+.scrub{display:flex;gap:10px;align-items:center;margin-top:6px;color:var(--dim);font-size:13px}
+.quick{display:flex;gap:8px;margin-top:8px}
+.quick button{flex:1}
+.surprise{flex:2;background:var(--pink);border-color:var(--pink);color:#2b0b19;font-family:var(--display);font-size:19px}
+input[type=range]{accent-color:var(--cyan);width:100%;min-height:32px;margin:0;touch-action:pan-y}
+.drop{display:block;width:100%;border:2px dashed var(--line);background:none;padding:14px;text-align:center}
 .drop b{font-family:var(--display);font-size:18px;display:block}
 .drop span,.meta{color:var(--dim);font-size:13px}
 ol{list-style:none;margin:10px 0 0;padding:0}
-li.layer{display:grid;grid-template-columns:64px minmax(0,1fr);gap:4px 10px;padding:10px 0;border-top:1px solid var(--line)}
-li.layer canvas{width:64px;height:64px;border-radius:3px;grid-row:span 2}
+li.layer{display:grid;grid-template-columns:56px minmax(0,1fr);gap:4px 10px;padding:10px 0;border-top:1px solid var(--line)}
+li.layer canvas{width:56px;height:56px;border-radius:3px;grid-row:span 2}
 li.layer:first-child canvas{box-shadow:-3px -3px 0 var(--cyan),3px 3px 0 var(--pink)}
 .name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.row{grid-column:1/-1;display:flex;gap:6px;align-items:center}
+.row{grid-column:1/-1;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .row button{padding:4px 10px;min-height:34px}
-.row output{font-size:13px;color:var(--dim);width:4.5ch;text-align:right;flex:none}
+li details{grid-column:1/-1}
 .sheet{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px}
-.style{flex:0 0 128px;padding:0;background:var(--well);border:2px solid transparent;border-radius:4px;overflow:hidden;text-align:left;display:flex;flex-direction:column}
+.style{flex:0 0 118px;padding:0;background:var(--well);border:2px solid transparent;border-radius:4px;overflow:hidden;text-align:left;display:flex;flex-direction:column}
 .style canvas{aspect-ratio:4/3;width:100%;object-fit:cover;background:#111216}
-.style span{padding:5px 8px;font-family:var(--display);font-size:16px}
-.style[aria-pressed=true]{border-color:var(--cyan);background:var(--panel)}
-.field{margin-bottom:14px}
-.field label{display:block;color:var(--dim);font-size:13px;margin-bottom:4px}
+.style span{padding:5px 8px;font-family:var(--display);font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{min-height:36px;padding:5px 12px;border-radius:99px}
+[aria-pressed=true]{border-color:var(--cyan);background:var(--panel);box-shadow:inset 0 0 0 1px var(--cyan)}
+.label{color:var(--dim);font-size:13px;margin:10px 0 6px}
+details{border-top:1px solid var(--line)}
+details>summary{cursor:pointer;padding:12px 0;font-family:var(--display);font-size:18px}
+li details>summary{font:13px/1.4 system-ui;color:var(--dim);padding:6px 0}
+li details{border:0}
+.slider{margin-bottom:8px}
+.slider label{display:flex;justify-content:space-between;font-size:13px;color:var(--dim)}
+.slider label output{color:var(--text);font-variant-numeric:tabular-nums}
+.slider.changed label span::after{content:" •";color:var(--cyan)}
+.field{margin-bottom:12px}
+.field>label{display:block;color:var(--dim);font-size:13px;margin-bottom:4px}
 select{width:100%;background:var(--well);border:1px solid var(--line);border-radius:6px;padding:8px;min-height:40px;font-size:16px}
 .check{display:flex;gap:8px;align-items:center}
 .field.check label{margin:0;font-size:15px;color:var(--text)}
 .check input{width:18px;height:18px;accent-color:var(--cyan)}
-.action{position:sticky;bottom:0;background:var(--bg);padding:10px 0;border-top:1px solid var(--line);z-index:2}
-.go{width:100%;background:var(--cyan);border-color:var(--cyan);color:#0d2427;font-family:var(--display);font-size:21px;min-height:52px}
+.action{position:sticky;bottom:0;background:var(--bg);padding:10px 0;border-top:1px solid var(--line);z-index:4}
+.go{width:100%;background:var(--cyan);border-color:var(--cyan);color:#0d2427;font-family:var(--display);font-size:21px;min-height:50px}
 .save{width:100%;background:var(--pink);border-color:var(--pink);color:#2b0b19;font-weight:600;margin-top:10px}
 progress{width:100%;height:10px;accent-color:var(--pink)}
-.error{color:#ffb3b3;margin:8px 0 0}
+.error{color:#ffb3b3;margin:6px 0 0}
+@media (max-height:500px){.viewer{position:static}}
 </style>
 </head>
 <body>
 <main>
   <h1>Image Merge</h1>
-  <section aria-label="Preview">
+  <section class="viewer" aria-label="Preview">
     <div class="canvas" id="stage"><p>Add a base and at least one overlay. Photos and videos both work.</p></div>
-    <div class="scrub" id="scrub" hidden><label for="time">Preview at</label><input type="range" id="time" min="0" max="10" step="0.1" value="0"><output id="timeout">0.0s</output></div>
+    <div class="scrub" id="scrub" hidden><label for="time">At</label><input type="range" id="time" min="0" max="10" step="0.1" value="1"><output id="timeout">1.0s</output></div>
+    <div class="quick"><button class="surprise" id="surprise">Surprise me</button><button id="undo" disabled>Undo</button><button id="resetall">Reset</button></div>
   </section>
+  <p class="meta" id="recipe" role="status"></p>
+
   <section id="result" hidden>
     <h2>Your result</h2>
     <div class="canvas" id="resultbox"></div>
@@ -69,583 +89,50 @@ progress{width:100%;height:10px;accent-color:var(--pink)}
   </section>
 
   <h2>Layers</h2>
-  <button class="drop" id="drop"><b>Add photos or videos</b><span>The first one is the base: it sets the shape, and a video base sets the length.</span></button>
+  <button class="drop" id="drop"><b>Add photos or videos</b><span>The first is the base (A). The rest are blended together as B.</span></button>
   <input type="file" id="file" multiple accept="image/*,video/*" hidden>
   <ol id="list"></ol>
   <p class="meta" id="adding" role="status"></p>
 
-  <h2>Style</h2>
+  <h2>Blend style</h2>
   <div class="sheet" id="sheet"></div>
-
-  <h2>Settings</h2>
   <p class="meta" id="about"></p>
-  <div class="field" id="boostfield"><label for="boost">Colour and contrast boost: <output id="boostout">100%</output></label><input type="range" id="boost" min="0" max="200" step="5" value="100"></div>
-  <div class="field" id="shufflefield"><button id="shuffle">Shuffle the layout</button></div>
-  <div class="field" id="motionfield"><label for="motion">Movement during the video</label><select id="motion"><option value="0">Stay still</option><option value="0.15">Slow</option><option value="0.35" selected>Medium</option><option value="0.8">Fast</option></select></div>
-  <div class="field"><label for="fit">Overlays that are a different shape</label><select id="fit"><option value="cover">Crop to fill</option><option value="contain">Fit inside, with black borders</option></select></div>
-  <div class="field" id="sizefield"><label for="size">Photo size, longest side</label><select id="size"><option value="1080">1080 px</option><option value="1600" selected>1600 px</option><option value="2560">2560 px</option></select></div>
-  <div class="field" id="formatfield"><label for="format">Photo format</label><select id="format"><option value="jpg">JPEG, smaller</option><option value="png">PNG, lossless</option></select></div>
-  <div id="videofields">
-    <div class="field"><label for="vsize">Video size, longest side</label><select id="vsize"><option value="480">480 px, fastest</option><option value="720" selected>720 px</option><option value="1080">1080 px, slow on a phone</option></select></div>
-    <div class="field"><label for="seconds">Longest video length</label><select id="seconds"><option value="5">5 seconds</option><option value="10" selected>10 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option></select></div>
-    <div class="field"><label for="fps">Frames per second</label><select id="fps"><option value="15">15, fastest</option><option value="24" selected>24</option><option value="30">30</option></select></div>
-    <div class="field check"><input type="checkbox" id="audio" checked><label for="audio">Keep the sound of the first video</label></div>
-    <p class="meta">Making a video can take a few minutes. Keep this page open and the screen on.</p>
+
+  <h2>Effect lab</h2>
+  <div class="label">What it does to A and B</div>
+  <div class="chips" id="effects"></div>
+  <p class="meta" id="effectabout"></p>
+  <div id="driverbox">
+    <div class="label">What decides where</div>
+    <div class="chips" id="drivers"></div>
+    <div class="field check" id="frombox"><input type="checkbox" id="fromb"><label for="fromb">Read the picture from B instead of A</label></div>
   </div>
 
+  <div id="sliders" style="margin-top:14px"></div>
+
+  <details>
+    <summary>Output</summary>
+    <div class="field"><label for="fit">Layers that are a different shape</label><select id="fit"><option value="cover">Crop to fill</option><option value="contain">Fit inside, with black borders</option></select></div>
+    <div class="field" id="sizefield"><label for="size">Photo size, longest side</label><select id="size"><option value="1080">1080 px</option><option value="1600" selected>1600 px</option><option value="2560">2560 px</option></select></div>
+    <div class="field" id="formatfield"><label for="format">Photo format</label><select id="format"><option value="jpg">JPEG, smaller</option><option value="png">PNG, lossless</option></select></div>
+    <div id="videofields">
+      <div class="field"><label for="vsize">Video size, longest side</label><select id="vsize"><option value="480">480 px, fastest</option><option value="720" selected>720 px</option><option value="1080">1080 px</option></select></div>
+      <div class="field"><label for="seconds">Longest video length</label><select id="seconds"><option value="5">5 seconds</option><option value="10" selected>10 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option></select></div>
+      <div class="field"><label for="fps">Frames per second</label><select id="fps"><option value="15">15, fastest</option><option value="24" selected>24</option><option value="30">30</option></select></div>
+      <div class="field check"><input type="checkbox" id="audio" checked><label for="audio">Keep the sound of the first video</label></div>
+      <p class="meta">Keep this page open and the screen on while a video is being made.</p>
+    </div>
+  </details>
+
   <div class="action">
+    <p class="error" id="error" role="alert"></p>
     <button class="go" id="render" disabled>Make photo</button>
     <div id="job" hidden><progress id="bar" max="1" value="0"></progress><div class="row"><span class="meta" id="jobtext" style="flex:1"></span><button id="cancel">Cancel</button></div></div>
-    <p class="error" id="error" role="alert"></p>
   </div>
 </main>
 
-<script id="engine" type="javascript/worker">
-/* The blending engine, a port of the desktop program's. Colours are handled in OKLab. */
-const LIN=new Float32Array(256);
-for(let i=0;i<256;i++){const c=i/255;LIN[i]=c<=0.04045?c/12.92:Math.pow((c+0.055)/1.055,2.4)}
-const SRGB=new Uint8ClampedArray(4097);
-for(let i=0;i<=4096;i++){const c=i/4096;SRGB[i]=255*(c<=0.0031308?c*12.92:1.055*Math.pow(c,1/2.4)-0.055)}
-const srgb=c=>SRGB[c<=0?0:c>=1?4096:(c*4096+0.5)|0];
-const lab=(w,h)=>({w,h,L:new Float32Array(w*h),A:new Float32Array(w*h),B:new Float32Array(w*h)});
-
-function setLinear(o,i,r,g,b){
-  const l=Math.cbrt(0.4122214708*r+0.5363325363*g+0.0514459929*b),m=Math.cbrt(0.2119034982*r+0.6806995451*g+0.1073969566*b),s=Math.cbrt(0.0883024619*r+0.2817188376*g+0.6299787005*b);
-  o.L[i]=0.2104542553*l+0.7936177850*m-0.0040720468*s;
-  o.A[i]=1.9779984951*l-2.4285922050*m+0.4505937099*s;
-  o.B[i]=0.0259040371*l+0.7827717662*m-0.8086757660*s;
-}
-const RGB=[0,0,0],RGB2=[0,0,0];
-const clamp01=v=>v<0?0:v>1?1:v;
-function linear(x,i,out){
-  let l=x.L[i]+0.3963377774*x.A[i]+0.2158037573*x.B[i],m=x.L[i]-0.1055613458*x.A[i]-0.0638541728*x.B[i],s=x.L[i]-0.0894841775*x.A[i]-1.2914855480*x.B[i];
-  l=l*l*l;m=m*m*m;s=s*s*s;
-  out[0]=clamp01(4.0767416621*l-3.3077115913*m+0.2309699292*s);
-  out[1]=clamp01(-1.2684380046*l+2.6097574011*m-0.3413193965*s);
-  out[2]=clamp01(-0.0041960863*l-0.7034186147*m+1.7076147010*s);
-  return out;
-}
-function fromRGBA(px,w,h){const o=lab(w,h);for(let i=0;i<w*h;i++)setLinear(o,i,LIN[px[i*4]],LIN[px[i*4+1]],LIN[px[i*4+2]]);return o}
-function toRGBA(x){
-  const px=new Uint8ClampedArray(x.w*x.h*4);
-  for(let i=0;i<x.w*x.h;i++){
-    let l=x.L[i]+0.3963377774*x.A[i]+0.2158037573*x.B[i],m=x.L[i]-0.1055613458*x.A[i]-0.0638541728*x.B[i],s=x.L[i]-0.0894841775*x.A[i]-1.2914855480*x.B[i];
-    l=l*l*l;m=m*m*m;s=s*s*s;
-    px[i*4]=srgb(4.0767416621*l-3.3077115913*m+0.2309699292*s);
-    px[i*4+1]=srgb(-1.2684380046*l+2.6097574011*m-0.3413193965*s);
-    px[i*4+2]=srgb(-0.0041960863*l-0.7034186147*m+1.7076147010*s);
-    px[i*4+3]=255;
-  }
-  return px;
-}
-function meanStd(v){let s=0,q=0;for(let i=0;i<v.length;i++){s+=v[i];q+=v[i]*v[i]}const mean=s/v.length;return[mean,Math.sqrt(Math.max(0,q/v.length-mean*mean))]}
-
-/* image pyramids */
-const KERNEL=[1/16,4/16,6/16,4/16,1/16];
-function down(s,w,h,nw,nh){
-  const tmp=new Float32Array(nw*h),d=new Float32Array(nw*nh);
-  for(let y=0;y<h;y++)for(let x=0;x<nw;x++){let v=0;for(let j=-2;j<=2;j++){let p=2*x+j;p=p<0?0:p>w-1?w-1:p;v+=KERNEL[j+2]*s[y*w+p]}tmp[y*nw+x]=v}
-  for(let y=0;y<nh;y++)for(let x=0;x<nw;x++){let v=0;for(let j=-2;j<=2;j++){let p=2*y+j;p=p<0?0:p>h-1?h-1:p;v+=KERNEL[j+2]*tmp[p*nw+x]}d[y*nw+x]=v}
-  return d;
-}
-function up(s,sw,sh,w,h){
-  const d=new Float32Array(w*h);
-  for(let y=0;y<h;y++){const y0=y>>1,y1=Math.min(sh-1,y0+(y&1));
-    for(let x=0;x<w;x++){const x0=x>>1,x1=Math.min(sw-1,x0+(x&1));d[y*w+x]=0.25*(s[y0*sw+x0]+s[y0*sw+x1]+s[y1*sw+x0]+s[y1*sw+x1])}}
-  return d;
-}
-function blur(plane,w,h,levels){
-  const ws=[w],hs=[h];let cur=plane;
-  for(let l=0;l<levels&&Math.min(ws[l],hs[l])>4;l++){ws.push((ws[l]+1)>>1);hs.push((hs[l]+1)>>1);cur=down(cur,ws[l],hs[l],ws[l+1],hs[l+1])}
-  for(let l=ws.length-2;l>=0;l--)cur=up(cur,ws[l+1],hs[l+1],ws[l],hs[l]);
-  return cur;
-}
-function sizes(w,h){const ws=[w],hs=[h];while(ws.length<6&&Math.min(w,h)>8){w=(w+1)>>1;h=(h+1)>>1;ws.push(w);hs.push(h)}return[ws,hs]}
-
-/* masks for the styles that split up the frame */
-function rng(seed){let a=seed>>>0;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296}}
-function noise(w,h,n,rnd,pace,travel){
-  const cell=Math.max(w,h)/(1.5+Math.sqrt(n)),gw=Math.floor(w/cell)+2,gh=Math.floor(h/cell)+2,grid=new Float32Array(gw*gh);
-  for(let i=0;i<grid.length;i++){
-    const start=rnd(),rate=(0.3+0.5*pace())*(pace()<0.5?-1:1),p=start/2+travel*rate;
-    grid[i]=1-Math.abs(2*(p-Math.floor(p))-1);
-  }
-  const f=new Float32Array(w*h);
-  for(let y=0;y<h;y++){const gy=y/cell,y0=Math.floor(gy);let ty=gy-y0;ty=ty*ty*(3-2*ty);
-    for(let x=0;x<w;x++){const gx=x/cell,x0=Math.floor(gx);let tx=gx-x0;tx=tx*tx*(3-2*tx);const p=y0*gw+x0;
-      const top=grid[p]+(grid[p+1]-grid[p])*tx,bot=grid[p+gw]+(grid[p+gw+1]-grid[p+gw])*tx;f[y*w+x]=top+(bot-top)*ty}}
-  return f;
-}
-function mask(mode,k,n,w,h,seed,state){
-  const old=state.masks[k];
-  if(old&&old.travel===state.travel)return old.f;
-  let f;
-  if(mode==='Patchwork')f=noise(w,h,n,rng(seed*7919+k),rng(seed*104729+k),state.travel);
-  else{
-    f=new Float32Array(w*h);
-    const slot=(k+seed-1)%n,rings=mode==='Rings',rmax=Math.sqrt(w*w+h*h)/2;
-    for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-      const t=rings?Math.sqrt((x-w/2)**2+(y-h/2)**2)/rmax:x/w;
-      let d=t*n-state.travel-(slot+0.5);
-      if(state.moving)d-=n*Math.floor(d/n+0.5);
-      f[y*w+x]=clamp01(1-(Math.abs(d)-0.35)/0.3);
-    }
-  }
-  state.masks[k]={f,travel:state.travel};
-  return f;
-}
-function ease(state,key,value){if(key in state.smooth)value=state.smooth[key]*0.85+value*0.15;state.smooth[key]=value;return value}
-
-function smart(s,o,state){
-  const n=s.length,w=s[0].img.w,h=s[0].img.h,c=w*h,out=lab(w,h);
-  const sumW=new Float32Array(c),sumCW=new Float32Array(c),sumA=new Float32Array(c),sumB=new Float32Array(c),sumC=new Float32Array(c);
-  const [ws,hs]=sizes(w,h);
-  let detail=null,baseSum=null,targetStd=0,total=0;
-  const masked=['Patchwork','Stripes','Rings'].includes(o.mode);
-  for(let k=0;k<n;k++){
-    const img=s[k].img,u=s[k].weight,[mean,std]=meanStd(img.L);
-    targetStd+=std*u;total+=u;
-    const region=masked?mask(o.mode,k,n,w,h,o.seed,state):null;
-    let castA=0,castB=0,sal=null;
-    if(!region){
-      const cast=0.75*Math.min(1,o.boost);
-      castA=ease(state,'a'+k,cast*meanStd(img.A)[0]);castB=ease(state,'b'+k,cast*meanStd(img.B)[0]);
-      const ch=new Float32Array(c);
-      for(let i=0;i<c;i++){const a=img.A[i]-castA,b=img.B[i]-castB;ch[i]=Math.sqrt(a*a+b*b)}
-      sal=blur(ch,w,h,3);
-    }
-    const vivid=o.mode==='Vivid';
-    for(let i=0;i<c;i++){
-      const a=img.A[i]-castA,b=img.B[i]-castB,chroma=Math.sqrt(a*a+b*b);
-      let cw,lw=u;
-      if(region){lw=u*Math.exp(14*region[i]);cw=lw}
-      else{
-        const q=sal[i]*10;cw=u*(q*q*q*q+1e-6);
-        if(vivid){const d=img.L[i]-mean;lw=u*(0.03+d*d)}
-      }
-      out.L[i]+=lw*img.L[i];sumW[i]+=lw;sumA[i]+=cw*a;sumB[i]+=cw*b;sumCW[i]+=cw;sumC[i]+=cw*chroma;
-    }
-    if(o.mode==='Detail'){
-      if(!detail)detail=[];
-      let cur=img.L;const op=Math.min(1,u);
-      for(let l=0;l<ws.length-1;l++){
-        const next=down(cur,ws[l],hs[l],ws[l+1],hs[l+1]),big=up(next,ws[l+1],hs[l+1],ws[l],hs[l]);
-        if(!detail[l])detail[l]=new Float32Array(cur.length);
-        for(let i=0;i<cur.length;i++){const e=(cur[i]-big[i])*op;if(Math.abs(e)>Math.abs(detail[l][i]))detail[l][i]=e}
-        cur=next;
-      }
-      if(!baseSum)baseSum=new Float32Array(cur.length);
-      for(let i=0;i<cur.length;i++)baseSum[i]+=cur[i]*u;
-    }
-  }
-  for(let i=0;i<c;i++)out.L[i]/=sumW[i];
-  if(o.mode==='Detail'){
-    let cur=baseSum.map(v=>v/total);
-    for(let l=ws.length-2;l>=0;l--){cur=up(cur,ws[l+1],hs[l+1],ws[l],hs[l]);for(let i=0;i<cur.length;i++)cur[i]+=detail[l][i]}
-    out.L=cur;
-  }
-  targetStd/=total;
-  let [m0,s0]=meanStd(out.L);
-  let contrast=Math.max(1,Math.min(2.2,targetStd/Math.max(s0,1e-4)));
-  contrast=ease(state,'contrast',1+(contrast-1)*o.boost);m0=ease(state,'mean',m0);
-  const knee=0.12;
-  for(let i=0;i<c;i++){
-    let v=m0+(out.L[i]-m0)*contrast;
-    if(v>1-knee)v=1-knee*Math.exp(-(v-(1-knee))/knee);else if(v<knee)v=knee*Math.exp((v-knee)/knee);
-    out.L[i]=v;
-    const a=sumA[i]/sumCW[i],b=sumB[i]/sumCW[i];
-    let gain=Math.min(2.5,sumC[i]/sumCW[i]/Math.max(Math.sqrt(a*a+b*b),1e-5));
-    gain=Math.max(0,1+(gain-1)*o.boost)*(1+0.15*o.boost);
-    out.A[i]=a*gain;out.B[i]=b*gain;
-  }
-  return out;
-}
-
-function average(s,light){
-  const out=lab(s[0].img.w,s[0].img.h),c=out.w*out.h;let total=0;
-  for(const {img,weight:u} of s){
-    total+=u;
-    for(let i=0;i<c;i++){
-      if(light){const v=linear(img,i,RGB);out.L[i]+=u*v[0];out.A[i]+=u*v[1];out.B[i]+=u*v[2]}
-      else{out.L[i]+=u*img.L[i];out.A[i]+=u*img.A[i];out.B[i]+=u*img.B[i]}
-    }
-  }
-  for(let i=0;i<c;i++){
-    if(light)setLinear(out,i,out.L[i]/total,out.A[i]/total,out.B[i]/total);
-    else{out.L[i]/=total;out.A[i]/=total;out.B[i]/=total}
-  }
-  return out;
-}
-function median(s){
-  const n=s.length,out=lab(s[0].img.w,s[0].img.h),v=new Float32Array(n),u=new Float64Array(n),half=s.reduce((a,x)=>a+x.weight,0)/2;
-  for(const ch of ['L','A','B'])for(let i=0;i<out.w*out.h;i++){
-    for(let k=0;k<n;k++){const val=s[k].img[ch][i];let j=k;while(j>0&&v[j-1]>val){v[j]=v[j-1];u[j]=u[j-1];j--}v[j]=val;u[j]=s[k].weight}
-    let seen=0,m=0;while(m<n-1&&(seen+=u[m])<half-1e-9)m++;
-    out[ch][i]=(m<n-1&&Math.abs(seen-half)<1e-9)?(v[m]+v[m+1])/2:v[m];
-  }
-  return out;
-}
-function composite(s,mode){
-  const f=s[0].img,out={w:f.w,h:f.h,L:f.L.slice(),A:f.A.slice(),B:f.B.slice()};
-  for(let k=1;k<s.length;k++){
-    const img=s[k].img,op=Math.min(1,s[k].weight);
-    for(let i=0;i<out.w*out.h;i++){
-      if(mode==='Screen'){
-        const a=linear(out,i,RGB),b=linear(img,i,RGB2);
-        setLinear(out,i,1-(1-a[0])*(1-op*b[0]),1-(1-a[1])*(1-op*b[1]),1-(1-a[2])*(1-op*b[2]));
-      }else if(mode==='Lighten'?img.L[i]>out.L[i]:img.L[i]<out.L[i]){
-        out.L[i]+=op*(img.L[i]-out.L[i]);out.A[i]+=op*(img.A[i]-out.A[i]);out.B[i]+=op*(img.B[i]-out.B[i]);
-      }
-    }
-  }
-  return out;
-}
-function standout(s){
-  const mean=average(s,false),out=lab(mean.w,mean.h),best=new Float32Array(mean.w*mean.h).fill(-1);
-  for(const {img,weight:u} of s)for(let i=0;i<best.length;i++){
-    const l=img.L[i]-mean.L[i],a=img.A[i]-mean.A[i],b=img.B[i]-mean.B[i],d=u*(l*l+2*(a*a+b*b));
-    if(d>best[i]){best[i]=d;out.L[i]=img.L[i];out.A[i]=img.A[i];out.B[i]=img.B[i]}
-  }
-  return out;
-}
-function blend(s,o,state){
-  switch(o.mode){
-    case 'Plain':return average(s,false);
-    case 'Exposure':return average(s,true);
-    case 'Median':return median(s);
-    case 'Lighten':case 'Darken':case 'Screen':return composite(s,o.mode);
-    case 'Standout':return standout(s);
-    default:return smart(s,o,state);
-  }
-}
-
-/* frames arrive once; a layer that does not change (a photo) is reused */
-let cache=[],state;
-onmessage=e=>{
-  const m=e.data;
-  try{
-    if(m.reset){cache=[];state={masks:{},smooth:{},moving:false,travel:0}}
-    for(const f of m.frames)cache[f.slot]={img:fromRGBA(new Uint8ClampedArray(f.data),m.w,m.h),weight:f.weight};
-    state.moving=m.moving;state.travel=m.travel;
-    const px=toRGBA(blend(cache.filter(Boolean),m.options,state));
-    postMessage({id:m.id,data:px.buffer},[px.buffer]);
-  }catch(err){postMessage({id:m.id,error:String(err&&err.message||err)})}
-};
-</script>
-
+<script src="engine.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.js"></script>
-<script>
-const STYLES=[
- ['Vivid','Vivid blend','Blends every layer, then restores colour and contrast.'],
- ['Detail','Detail fusion','Keeps the sharpest edges and textures from every layer.'],
- ['Patchwork','Soft patchwork','Each area comes mostly from one layer, with soft transitions.'],
- ['Stripes','Stripes','Soft vertical bands, one per layer.'],
- ['Rings','Rings','Soft circles from the centre out, one per layer.'],
- ['Plain','Plain average','The ordinary average. Honest, and often muted.'],
- ['Exposure','Long exposure','Averages the light, as a camera shutter would.'],
- ['Median','Median','Keeps what most layers agree on, so one-off objects vanish. Best with 3 or more.'],
- ['Lighten','Light trails','Brightest pixel wins. Good for lights and smoke on dark scenes.'],
- ['Darken','Shadows','Darkest pixel wins.'],
- ['Screen','Glow','Stacks light on light, like projecting slides together.'],
- ['Standout','Standout','Each pixel comes from the layer that differs most from the rest.']];
-const BOOSTED=['Vivid','Detail','Patchwork','Stripes','Rings'],MOVABLE=['Patchwork','Stripes','Rings'];
-const $=id=>document.getElementById(id);
-const el=(tag,props,...kids)=>{const e=Object.assign(document.createElement(tag),props||{});e.append(...kids);return e};
-let layers=[],mode='Vivid',seed=1,rendering=false,cancelled=false,result=null;
-
-/* ---- the worker that does the maths ---- */
-const workerUrl=URL.createObjectURL(new Blob([$('engine').textContent],{type:'text/javascript'}));
-function engine(){
-  const w=new Worker(workerUrl);let next=0;const waiting={};
-  w.onmessage=e=>{const p=waiting[e.data.id];delete waiting[e.data.id];e.data.error?p[1](new Error(e.data.error)):p[0](e.data.data)};
-  w.onerror=e=>{for(const id in waiting){waiting[id][1](new Error('The phone ran out of memory. Pick a smaller size.'));delete waiting[id]}};
-  return{stop:()=>w.terminate(),run(msg){return new Promise((ok,no)=>{msg.id=++next;waiting[msg.id]=[ok,no];w.postMessage(msg,msg.frames.map(f=>f.data))})}};
-}
-const previewEngine=engine();
-
-/* ---- reading files ---- */
-const once=(target,name,ms)=>new Promise((ok,no)=>{
-  const t=setTimeout(()=>{done();no(new Error('Timed out reading the file.'))},ms||20000);
-  const yes=()=>{done();ok()},bad=()=>{done();no(new Error('This file type cannot be read here.'))};
-  function done(){clearTimeout(t);target.removeEventListener(name,yes);target.removeEventListener('error',bad)}
-  target.addEventListener(name,yes);target.addEventListener('error',bad);
-});
-
-async function open(file){
-  const url=URL.createObjectURL(file);
-  const video=file.type.startsWith('video/')||/\.(mp4|mov|m4v|webm)$/i.test(file.name);
-  if(!video){
-    const img=new Image();img.src=url;
-    try{await img.decode()}catch(e){URL.revokeObjectURL(url);throw new Error('Could not read '+file.name+'.')}
-    return{name:file.name,file,url,video:false,media:img,w:img.naturalWidth,h:img.naturalHeight,seconds:0,weight:100};
-  }
-  const v=el('video',{muted:true,playsInline:true,preload:'auto'});
-  v.src=url;
-  const ready=once(v,'loadeddata');v.load();
-  try{await v.play();v.pause()}catch(e){}
-  if(v.readyState<2)await ready;else ready.catch(()=>{});
-  if(!v.videoWidth)throw new Error('Could not read '+file.name+'.');
-  return{name:file.name,file,url,video:true,media:v,w:v.videoWidth,h:v.videoHeight,seconds:isFinite(v.duration)?v.duration:5,weight:100};
-}
-async function seek(layer,t){
-  const v=layer.media,d=layer.seconds;
-  t=d>0.2?t%(d-0.05):0;
-  if(Math.abs(v.currentTime-t)<0.001&&v.readyState>=2)return;
-  const done=once(v,'seeked');v.currentTime=t;await done;
-}
-const work=document.createElement('canvas'),wctx=work.getContext('2d',{willReadFrequently:true});
-function pixels(layer,w,h){
-  if(work.width!==w||work.height!==h){work.width=w;work.height=h}
-  wctx.fillStyle='#000';wctx.fillRect(0,0,w,h);
-  const s=($('fit').value==='cover'?Math.max:Math.min)(w/layer.w,h/layer.h),dw=layer.w*s,dh=layer.h*s;
-  wctx.imageSmoothingQuality='high';
-  wctx.drawImage(layer.media,(w-dw)/2,(h-dh)/2,dw,dh);
-  return wctx.getImageData(0,0,w,h).data.buffer;
-}
-function sizeFor(side,even){
-  const b=layers[0],s=Math.min(1,side/Math.max(b.w,b.h));
-  let w=Math.max(2,Math.round(b.w*s)),h=Math.max(2,Math.round(b.h*s));
-  if(even){w&=~1;h&=~1}
-  return[w,h];
-}
-const isVideo=()=>layers.some(l=>l.video);
-const options=m=>({mode:m||mode,boost:$('boost').value/100,seed});
-function length(){
-  const d=layers[0].video?layers[0].seconds:Math.max(...layers.filter(l=>l.video).map(l=>l.seconds));
-  return Math.min(d||5,+$('seconds').value);
-}
-function paint(canvas,buffer,w,h){canvas.width=w;canvas.height=h;canvas.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(buffer),w,h),0,0)}
-
-/* Video elements and the scratch canvas are shared, so only one job reads them at a time. */
-let chain=Promise.resolve();
-const inTurn=job=>{const p=chain.then(job);chain=p.catch(()=>{});return p};
-
-/* ---- preview and contact sheet ---- */
-async function still(eng,w,h,m,t){
-  const active=layers.filter(l=>l.weight>0);
-  if(!active.length)throw new Error('Every layer is at 0% strength.');
-  const frames=[];
-  for(const [slot,l] of active.entries()){if(l.video)await seek(l,t);frames.push({slot,weight:l.weight/100,data:pixels(l,w,h)})}
-  const motion=isVideo()?+$('motion').value:0;
-  return eng.run({reset:true,w,h,frames,options:options(m),moving:motion>0,travel:t*motion});
-}
-let timer,run=0;
-function refresh(){run++;clearTimeout(timer);timer=setTimeout(()=>preview(run),250)}
-async function preview(mine){
-  if(rendering)return;
-  const stage=$('stage');
-  if(layers.length<2){
-    stage.replaceChildren(el('p',{textContent:layers.length?'Add at least one overlay.':'Add a base and at least one overlay. Photos and videos both work.'}));
-    for(const b of $('sheet').children)b.firstChild.getContext('2d').clearRect(0,0,999,999);
-    return;
-  }
-  stage.querySelector('.busy')?.remove();
-  stage.append(el('div',{className:'busy',textContent:'Updating preview'}));
-  const t=+$('time').value;
-  try{
-    await inTurn(async()=>{
-      if(mine!==run||rendering)return;
-      const [w,h]=sizeFor(600);
-      const data=await still(previewEngine,w,h,mode,t);
-      if(mine!==run||rendering)return;
-      const c=el('canvas');paint(c,data,w,h);stage.replaceChildren(c);$('error').textContent='';
-    });
-    for(const b of $('sheet').children){
-      await inTurn(async()=>{
-        if(mine!==run||rendering)return;
-        const [w,h]=sizeFor(160);
-        paint(b.firstChild,await still(previewEngine,w,h,b.dataset.mode,t),w,h);
-      });
-    }
-  }catch(x){if(mine===run)$('error').textContent=x.message}
-  finally{if(mine===run)stage.querySelector('.busy')?.remove()}
-}
-
-/* ---- screen ---- */
-function drawLayers(){
-  $('list').replaceChildren(...layers.map((l,i)=>{
-    const thumb=el('canvas',{width:128,height:128});
-    const s=Math.max(128/l.w,128/l.h);thumb.getContext('2d').drawImage(l.media,(128-l.w*s)/2,(128-l.h*s)/2,l.w*s,l.h*s);
-    const out=el('output',{textContent:l.weight+'%'});
-    const strength=el('input',{type:'range',min:0,max:200,step:5,value:l.weight,ariaLabel:'Strength of '+l.name});
-    strength.oninput=()=>{l.weight=+strength.value;out.textContent=l.weight+'%'};
-    strength.onchange=refresh;
-    const move=to=>{layers.splice(i,1);layers.splice(to,0,l);changed()};
-    const upb=el('button',{textContent:'Move up',disabled:i===0||rendering});upb.onclick=()=>move(i-1);
-    const base=el('button',{textContent:'Make base',disabled:i===0||rendering});base.onclick=()=>move(0);
-    const gone=el('button',{textContent:'Remove',disabled:rendering});gone.onclick=()=>{layers.splice(i,1);URL.revokeObjectURL(l.url);changed()};
-    return el('li',{className:'layer'},thumb,el('div',{className:'name',textContent:l.name}),
-      el('div',{className:'meta',textContent:(i===0?'Base':'Overlay')+', '+(l.video?'video '+l.seconds.toFixed(1)+'s':'photo')}),
-      el('div',{className:'row'},strength,out),el('div',{className:'row'},upb,base,gone));
-  }));
-}
-function drawSettings(){
-  const video=isVideo();
-  $('videofields').hidden=!video;$('scrub').hidden=!video;$('formatfield').hidden=video;$('sizefield').hidden=video;
-  $('boostfield').hidden=!BOOSTED.includes(mode);$('shufflefield').hidden=!MOVABLE.includes(mode);
-  $('motionfield').hidden=!video||!MOVABLE.includes(mode);
-  $('about').textContent=STYLES.find(s=>s[0]===mode)[2];
-  $('render').textContent=video?'Make video':'Make photo';
-  $('render').disabled=layers.length<2||rendering;
-  if(video){$('time').max=Math.max(0,length()-0.1).toFixed(1);$('timeout').textContent=(+$('time').value).toFixed(1)+'s'}else $('time').value=0;
-  for(const b of $('sheet').children)b.setAttribute('aria-pressed',b.dataset.mode===mode);
-}
-function changed(){drawLayers();drawSettings();refresh()}
-
-for(const [id,title] of STYLES){
-  const b=el('button',{className:'style'},el('canvas',{width:160,height:120}),el('span',{textContent:title}));
-  b.dataset.mode=id;b.onclick=()=>{mode=id;drawSettings();refresh()};$('sheet').append(b);
-}
-async function add(files){
-  const list=[...files];$('file').value='';$('error').textContent='';
-  for(const [i,f] of list.entries()){
-    $('adding').textContent='Adding '+(i+1)+' of '+list.length;
-    try{layers.push(await inTurn(()=>open(f)));changed()}catch(x){$('error').textContent=x.message}
-  }
-  $('adding').textContent='';
-}
-$('drop').onclick=()=>$('file').click();
-$('file').onchange=()=>add($('file').files);
-document.addEventListener('dragover',e=>e.preventDefault());
-document.addEventListener('drop',e=>{e.preventDefault();add(e.dataTransfer.files)});
-$('boost').oninput=()=>$('boostout').textContent=$('boost').value+'%';
-$('boost').onchange=$('fit').onchange=$('motion').onchange=refresh;
-$('seconds').onchange=()=>{drawSettings();refresh()};
-$('time').oninput=()=>$('timeout').textContent=(+$('time').value).toFixed(1)+'s';
-$('time').onchange=refresh;
-$('shuffle').onclick=()=>{seed++;refresh()};
-
-/* ---- making the result ---- */
-async function firstSupported(Encoder,choices){
-  if(!Encoder)return null;
-  for(const c of choices){try{if((await Encoder.isConfigSupported(c.config)).supported)return c}catch(e){}}
-  return null;
-}
-async function soundOf(layer){
-  const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return null;
-  const ctx=new Ctx();
-  try{return await ctx.decodeAudioData(await layer.file.arrayBuffer())}
-  catch(e){return null}
-  finally{ctx.close().catch(()=>{})}
-}
-async function makeVideo(eng,progress){
-  const [w,h]=sizeFor(+$('vsize').value,true),fps=+$('fps').value,seconds=length(),total=Math.max(1,Math.round(seconds*fps));
-  if(typeof Mp4Muxer==='undefined')throw new Error('The video library did not load. Check your connection and reload.');
-  const bitrate=Math.round(Math.max(1e6,w*h*fps*0.14));
-  const video=await firstSupported(window.VideoEncoder,[['avc','avc1.640028'],['avc','avc1.4d0028'],['avc','avc1.42001f'],['vp9','vp09.00.31.08']]
-    .map(([kind,codec])=>({kind,config:{codec,width:w,height:h,bitrate,framerate:fps}})));
-  if(!video)throw new Error('This phone or browser cannot write video. Update it, or open this page in Safari or Chrome.');
-
-  const active=layers.filter(l=>l.weight>0);
-  if(!active.length)throw new Error('Every layer is at 0% strength.');
-  let sound=null,audio=null,note='';
-  const speaker=$('audio').checked&&layers.find(l=>l.video);
-  if(speaker){
-    sound=await soundOf(speaker);
-    if(sound){
-      const channels=Math.min(2,sound.numberOfChannels),rate=sound.sampleRate;
-      audio=await firstSupported(window.AudioEncoder,[['aac','mp4a.40.2'],['opus','opus']]
-        .map(([kind,codec])=>({kind,config:{codec,sampleRate:rate,numberOfChannels:channels,bitrate:128000}})));
-    }
-    if(!audio)note='The video has no sound: this phone could not copy it.';
-  }
-  const target=new Mp4Muxer.ArrayBufferTarget();
-  const muxer=new Mp4Muxer.Muxer({target,fastStart:'in-memory',firstTimestampBehavior:'offset',
-    video:{codec:video.kind,width:w,height:h,frameRate:fps},
-    ...(audio&&{audio:{codec:audio.kind,sampleRate:audio.config.sampleRate,numberOfChannels:audio.config.numberOfChannels}})});
-  let failed=null;
-  const enc=new VideoEncoder({output:(c,m)=>muxer.addVideoChunk(c,m),error:e=>failed=e});
-  enc.configure(video.config);
-  const out=el('canvas',{width:w,height:h}),octx=out.getContext('2d');
-  const motion=+$('motion').value;
-  try{
-    for(let f=0;f<total;f++){
-      if(cancelled)return null;
-      if(failed)throw failed;
-      const t=f/fps,frames=[];
-      for(const [slot,l] of active.entries()){
-        if(l.video){await seek(l,t);frames.push({slot,weight:l.weight/100,data:pixels(l,w,h)})}
-        else if(f===0)frames.push({slot,weight:l.weight/100,data:pixels(l,w,h)});
-      }
-      const data=await eng.run({reset:f===0,w,h,frames,options:options(),moving:motion>0,travel:t*motion});
-      octx.putImageData(new ImageData(new Uint8ClampedArray(data),w,h),0,0);
-      const frame=new VideoFrame(out,{timestamp:Math.round(f*1e6/fps),duration:Math.round(1e6/fps)});
-      enc.encode(frame,{keyFrame:f%(fps*2)===0});frame.close();
-      while(enc.encodeQueueSize>8&&!failed)await new Promise(r=>setTimeout(r,10));
-      progress(f+1,total);
-    }
-    await enc.flush();
-    if(failed)throw failed;
-  }finally{if(enc.state!=='closed')enc.close()}
-
-  if(audio){
-    const rate=audio.config.sampleRate,channels=audio.config.numberOfChannels,length_=Math.floor(seconds*rate);
-    const aenc=new AudioEncoder({output:(c,m)=>muxer.addAudioChunk(c,m),error:e=>failed=e});
-    aenc.configure(audio.config);
-    for(let at=0;at<length_;at+=4096){
-      const n=Math.min(4096,length_-at),planes=new Float32Array(n*channels);   // silence past the end of the sound
-      for(let c=0;c<channels;c++)planes.set(sound.getChannelData(c).subarray(at,at+n),c*n);
-      const chunk=new AudioData({format:'f32-planar',sampleRate:rate,numberOfFrames:n,numberOfChannels:channels,timestamp:Math.round(at*1e6/rate),data:planes});
-      aenc.encode(chunk);chunk.close();
-    }
-    await aenc.flush();aenc.close();
-    if(failed)throw failed;
-  }
-  muxer.finalize();
-  return{blob:new Blob([target.buffer],{type:'video/mp4'}),ext:'mp4',note};
-}
-async function makePhoto(eng){
-  const [w,h]=sizeFor(+$('size').value);
-  const data=await still(eng,w,h,mode,0);
-  if(cancelled)return null;
-  const c=el('canvas');paint(c,data,w,h);
-  const png=$('format').value==='png';
-  const blob=await new Promise(r=>c.toBlob(r,png?'image/png':'image/jpeg',0.95));
-  if(!blob)throw new Error('The phone ran out of memory. Pick a smaller size.');
-  return{blob,ext:png?'png':'jpg',note:''};
-}
-function stamp(){const d=new Date(),p=n=>String(n).padStart(2,'0');return''+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds())}
-
-$('render').onclick=async()=>{
-  rendering=true;cancelled=false;run++;$('error').textContent='';
-  $('render').hidden=true;$('job').hidden=false;$('bar').removeAttribute('value');$('jobtext').textContent='Getting ready';
-  drawLayers();$('stage').querySelector('.busy')?.remove();
-  const eng=engine(),video=isVideo();let started=Date.now();
-  try{
-    const made=await inTurn(()=>video?makeVideo(eng,(done,total)=>{
-      $('bar').value=done/total;
-      const left=Math.round((Date.now()-started)/done*(total-done)/1000);
-      $('jobtext').textContent='Frame '+done+' of '+total+(done>5?', about '+(left>90?Math.round(left/60)+' min':left+' s')+' left':'');
-    }):makePhoto(eng));
-    if(made)show(made);
-  }catch(x){$('error').textContent=x.message||'Something went wrong. Try a smaller size.'}
-  finally{
-    eng.stop();rendering=false;$('render').hidden=false;$('job').hidden=true;
-    drawLayers();drawSettings();refresh();
-  }
-};
-$('cancel').onclick=()=>{cancelled=true;$('jobtext').textContent='Cancelling'};
-
-/* ---- showing and saving ---- */
-const downloads=window.claude?.use?window.claude.use('downloads'):Promise.resolve(null);
-function show(made){
-  if(result)URL.revokeObjectURL(result.url);
-  result={...made,url:URL.createObjectURL(made.blob),name:'merge-'+stamp()+'.'+made.ext};
-  const node=made.ext==='mp4'?el('video',{src:result.url,controls:true,playsInline:true,loop:true}):el('img',{src:result.url,alt:'The merged picture'});
-  $('resultbox').replaceChildren(node);$('result').hidden=false;
-  $('savehint').textContent=made.note;
-  $('result').scrollIntoView({behavior:'smooth'});
-}
-$('save').onclick=async()=>{
-  const d=await downloads;
-  if(!d){$('savehint').textContent=result.ext==='mp4'?'Saving is not available in this view. Open the page in the Claude app or claude.ai.':'Long-press the picture above to save it.';return}
-  $('save').disabled=true;
-  try{await d.save({filename:result.name,data:result.blob});$('savehint').textContent='Saved.'}
-  catch(e){$('savehint').textContent=e.code==='declined'?'Not saved.':e.code==='too_large'?'That file is too large to save here. Make a smaller one.':'Could not save here. Try opening the page in Safari or Chrome.'}
-  $('save').disabled=false;
-};
-drawSettings();
-</script>
-<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#boost,#motion,#fit,#size,#format,#vsize,#seconds,#fps,#audio').forEach(e=>was[e.id]=v(e)));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+<script src="app.js"></script>
 </body>
 </html>
